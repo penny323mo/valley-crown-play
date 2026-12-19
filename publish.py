@@ -94,3 +94,10 @@ if __name__ == "__main__":
         json.loads(pathlib.Path("previous-release.json").read_text()),
         pathlib.Path("_site"),
     )
+    # No preview unless separately reviewed immutable pins are deliberately added.
+    preview_pin = pathlib.Path("preview-release.json")
+    if preview_pin.exists() or preview_pin.is_symlink():
+        if not preview_pin.is_file() or preview_pin.is_symlink():
+            raise ValueError("Preview pins must be a regular file")
+        from preview import json_unique, stage_preview
+        stage_preview(json_unique(preview_pin.read_bytes()), pathlib.Path("_site"))
