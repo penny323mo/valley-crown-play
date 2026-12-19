@@ -11,20 +11,24 @@ from urllib.request import Request, urlopen
 ROOT = Path("_site")
 BASE = "https://penny323mo.github.io/valley-crown-play/"
 baseline = json.loads(Path("stable-before-files.json").read_text())["files"]
-pin = json.loads(Path("preview-release.json").read_text())
-preview = "preview/" + pin["source_commit"] + "/"
+from preview import load_preview_pins
+
+pins = load_preview_pins()
+assert pins, "Expected at least one preview pin"
+routes = [("preview/" + pin["source_commit"] + "/", pin) for pin in pins]
 
 def sha_file(path):
     assert path.is_file() and not path.is_symlink(), str(path)
     return {"bytes": path.stat().st_size, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 def stage():
-    extra = {preview + name for name in pin["files_sha256"]}
-    extra.add(preview + "PREVIEW_MANIFEST.json")
+    extra = {prefix + name for prefix, pin in routes
+             for name in set(pin["files_sha256"]) | {"PREVIEW_MANIFEST.json"}}
     all_paths = {p.relative_to(ROOT).as_posix(): sha_file(p) for p in ROOT.rglob("*") if p.is_file()}
     assert len(baseline) == 52 and set(all_paths) == set(baseline) | extra
     assert all(all_paths[n] == info for n, info in baseline.items()), "Stable Pages files changed before deploy"
-    assert all(all_paths[preview+n]["sha256"] == sha for n, sha in pin["files_sha256"].items())
+    for prefix, pin in routes:
+        assert all(all_paths[prefix+n]["sha256"] == digest for n, digest in pin["files_sha256"].items())
     print(f"Stable files unchanged: {len(baseline)}; new preview files: {len(extra)}")
     return all_paths, extra
 
@@ -53,4 +57,10 @@ if "--public" in sys.argv:
     targets = [(n,v) for n,v in data.items() if not n.endswith(".nojekyll")]
     with ThreadPoolExecutor(max_workers=6) as pool:
         paths = list(pool.map(read_one, targets))
-    print(json.dumps({"public_origin":urlsplit(BASE).netloc,"source_commit":pin["source_commit"],"stable_verified":sum(n in baseline for n in paths),"preview_verified":sum(n in extras for n in paths)}))
+    print(json.dumps({"public_origin":urlsplit(BASE).netloc,
+                      "source_commit":pins[0]["source_commit"],
+                      "source_commits":[pin["source_commit"] for pin in pins],
+                      "stable_verified":sum(n in baseline for n in paths),
+                      "preview_verified":sum(n in extras for n in paths),
+                      "preview_verified_by_commit":{pin["source_commit"]:sum(n.startswith(prefix) for n in paths)
+                                                    for prefix, pin in routes}}))

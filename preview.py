@@ -113,7 +113,32 @@ def stable_snapshot(root):
             found[p.relative_to(root).as_posix()] = (p.stat().st_size, sha(p.read_bytes()))
     return found
 
-def stage_preview(p, root, fetch=received_archive):
+PIN_B0_SHA256 = "09fc177e125f96ad8a1e6d8faa37de2ce06f9031f30734d52d8e7594a685297a"
+
+def load_preview_pins(directory=Path(".")):
+    """Optional ordered slots: original production pin, then at most one successor."""
+    raw = []
+    for name in ("preview-release.json", "preview-next.json"):
+        file = directory / name
+        if file.exists() or file.is_symlink():
+            require(file.is_file() and not file.is_symlink() and file.stat().st_size <= 16_000,
+                    "Preview pin must be a bounded regular file: " + name)
+            raw.append(file.read_bytes())
+        else:
+            raw.append(None)
+    primary, next_pin = raw
+    if next_pin is not None:
+        require(primary is not None and sha(primary) == PIN_B0_SHA256,
+                "Adding a preview requires the exact original b0 pin bytes")
+    pins = [json_unique(buf) for buf in raw if buf is not None]
+    for pin in pins:
+        validate_pin(pin)
+    if len(pins) == 2:
+        require(pins[0]["source_commit"] != pins[1]["source_commit"], "Preview commits must differ")
+    return pins
+
+
+def stage_preview(p, root, fetch=received_archive, *, retained=None):
     validate_pin(p)
     root = Path(root)
     require(root.is_dir() and not root.is_symlink(), "Stable staging root required first")
@@ -121,9 +146,25 @@ def stage_preview(p, root, fetch=received_archive):
     require(all((root/x).is_file() for x in locked), "Stable staging is incomplete")
     # An untrusted/same-staging second selection must never clobber anything.
     preview = root / "preview"
-    require(not preview.exists() and not preview.is_symlink(), "Preview staged already")
-    before = stable_snapshot(root)
     route = p["source_commit"]
+    before = stable_snapshot(root)
+    retained_files = {n: v for n, v in before.items() if n.startswith("preview/")}
+    if retained is None:
+        require(not preview.exists() and not preview.is_symlink(), "Preview staged already")
+    else:
+        validate_pin(retained)
+        prior = retained["source_commit"]
+        prefix = f"preview/{prior}/"
+        require(prior != route and preview.is_dir() and not preview.is_symlink()
+                and {f"{prefix}{n}" for n in FILES | {"PREVIEW_MANIFEST.json"}} == set(retained_files)
+                and all(retained_files[prefix+n][1] == retained["files_sha256"][n] for n in FILES),
+                "Retained immutable preview is missing, changed or collides")
+        manifest = dict(retained, label="Preview; progression is not saved",
+                        browser_acceptance="Exact raw nonpersisting Chrome smoke; not physical iPhone")
+        require(retained_files[prefix+"PREVIEW_MANIFEST.json"][1] == sha((json.dumps(manifest,indent=2)+"\n").encode()),
+                "Retained preview manifest differs")
+    target = preview if retained is None else preview / route
+    require(not target.exists() and not target.is_symlink(), "Preview target exists")
     data = fetch(p["archive_url"])
     require(len(data) <= LIMIT_ZIP and sha(data) == p["archive_sha256"], "Preview archive hash mismatch")
     expected = {f"production/{n}" for n in FILES} | {RECEIPT}
@@ -159,10 +200,10 @@ def stage_preview(p, root, fetch=received_archive):
                 "Preview stage contains unexpected payload")
         require(sum(n for n,h in before.values()) + sum(n for n,h in fresh.values()) < LIMIT_SITE,
                 "Pages payload exceeds size limit")
-        require(stable_snapshot(root) == before and not preview.exists() and not preview.is_symlink(),
-                "Stable stage changed during preview verification")
-        # Rename the containing folder exactly once; no incremental public files.
-        staging.rename(preview)
+        require(stable_snapshot(root) == before and not target.exists() and not target.is_symlink(),
+                "Stable or retained stage changed during preview verification")
+        # Add disjoint directory exactly once, after validation; no incremental files.
+        (staging if retained is None else dest).rename(target)
     after = stable_snapshot(root)
     require(after == before | {f"preview/{n}": item for n,item in fresh.items()},
             "Preview staging altered an existing file")
