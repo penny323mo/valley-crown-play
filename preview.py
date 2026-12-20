@@ -134,6 +134,7 @@ PUBLISHED_PINS = (
     ("preview-team.json", PIN_4F0_TEAM_SHA256),
     ("preview-fifth.json", "c8bd252d8118da69eb90726f40c8cc2d4ed8ff71637b4923df67847811e0c866"),
     ("preview-sixth.json", "4a185124e1243b95b1b50dfe15751705e1fad3019e201508b9c7d4609d4c7958"),
+    ("preview-seventh.json", "a7e7415814a799eba505aa22ff031ca5d244d612e80c5d0f0cff0679bfb63050"),
 )
 
 def load_preview_pins(directory=Path(".")):
@@ -177,7 +178,7 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
         require(not preview.exists() and not preview.is_symlink(), "Preview staged already")
     else:
         require(preview.is_dir() and not preview.is_symlink()
-                and 0 < len(retained) <= (5 if p.get("kind") == "team" else 2), "Retained preview list is missing")
+                and 0 < len(retained) <= (6 if p.get("kind") == "team" else 2), "Retained preview list is missing")
         expected_retained = {}
         prior_routes = {route}
         for pin in retained:
@@ -193,8 +194,8 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
                 "Retained immutable preview is missing, changed or collides")
     if p.get("kind") == "team":
         require(retained is not None and [q.get("kind") for q in retained] in
-                ([None, None, None], [None, None, None, "team"], [None, None, None, "team", "team"]),
-                "Team archive must follow three ordinary previews and at most two team previews")
+                ([None, None, None], [None, None, None, "team"], [None, None, None, "team", "team"], [None, None, None, "team", "team", "team"]),
+                "Team archive must follow three ordinary previews and at most three team previews")
     target = preview if retained is None else preview / route
     require(not target.exists() and not target.is_symlink(), "Preview target exists")
     data = fetch(p["archive_url"])
