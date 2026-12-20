@@ -56,7 +56,7 @@ def release_url(commit):
 
 def validate_pin(p):
     require(type(p) is dict and (set(p) == FIELDS or
-            (set(p) == FIELDS | {"kind"} and p.get("kind") == "team")), "Unexpected preview pin fields")
+            (set(p) == FIELDS | {"kind"} and p.get("kind") in ("team","realm-current"))), "Unexpected preview pin fields")
     c = p["source_commit"]
     require(type(c) is str and COMMIT.fullmatch(c), "Expected full immutable source commit")
     require(p["archive_url"] == release_url(c), "Unexpected preview archive host/path")
@@ -137,6 +137,7 @@ PUBLISHED_PINS = (
     ("preview-seventh.json", "a7e7415814a799eba505aa22ff031ca5d244d612e80c5d0f0cff0679bfb63050"),
     ("preview-eighth.json", "32eb4797acb4fd9f8df612675ee0b34847d55ca59a2ebe594ceca269007aa575"),
     ("preview-ninth.json", "754a7d159f99c902996557d84353f9b4cab6c385b628ab47d92b1f58e1183300"),
+    ("preview-realm-current.json", "b084bd797ee44717cb7b637ad2890ba54e2f5d85a7b7ae0e669934a54d2ece13"),
 )
 
 def load_preview_pins(directory=Path(".")):
@@ -149,8 +150,8 @@ def load_preview_pins(directory=Path(".")):
         raw = file.read_bytes()
         require(sha(raw) == digest, "Published preview pin altered: " + name)
         pin = json_unique(raw)
-        require(type(pin) is dict and (pin.get("kind") == "team" if i >= 3 else "kind" not in pin),
-                "Previews from the fourth onward require team receipts")
+        require(type(pin) is dict and pin.get("kind") == (None if i<3 else "team" if i<9 else "realm-current"),
+                "Wrong exact preview kind in the locked route order")
         validate_pin(pin)
         pins.append(pin)
     require(len({p["source_commit"] for p in pins}) == len(pins), "Preview commits must differ")
@@ -161,7 +162,9 @@ def manifest_bytes(pin):
     """Exactly preserve the published ordinary and team manifest bytes."""
     manifest = dict(pin, label="Preview; progression is not saved",
                     browser_acceptance=("Exact raw Chrome opening, four-seat result and restart; not physical iPhone"
-                                        if pin.get("kind") == "team" else "Exact raw nonpersisting Chrome smoke; not physical iPhone"))
+                                        if pin.get("kind") == "team" else
+                                        "Exact clean two-player Chrome building checks, natural result and restart; not physical iPhone"
+                                        if pin.get("kind") == "realm-current" else "Exact raw nonpersisting Chrome smoke; not physical iPhone"))
     return (json.dumps(manifest, indent=2)+"\n").encode()
 
 
@@ -176,11 +179,16 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
     route = p["source_commit"]
     before = stable_snapshot(root)
     retained_files = {n: v for n, v in before.items() if n.startswith("preview/")}
+    if p.get("kind") == "realm-current":
+        chain = load_preview_pins()
+        require(len(chain) == 10 and chain[-1] == p and retained == chain[:9]
+                and len(before) == 241 and len(retained_files) == 189,
+                "Fresh Realm must append to the exact locked nine-preview stage")
     if retained is None:
         require(not preview.exists() and not preview.is_symlink(), "Preview staged already")
     else:
         require(preview.is_dir() and not preview.is_symlink()
-                and 0 < len(retained) <= (8 if p.get("kind") == "team" else 2), "Retained preview list is missing")
+                and 0 < len(retained) <= (9 if p.get("kind") == "realm-current" else 8 if p.get("kind") == "team" else 2), "Retained preview list is missing")
         expected_retained = {}
         prior_routes = {route}
         for pin in retained:
