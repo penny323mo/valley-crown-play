@@ -125,41 +125,40 @@ PIN_CB5_SHA256 = "9650112e3e857e046e9dfdbf1417e9fa49755fcf9ad5843c26f150e16d172b
 
 PIN_8B2_SHA256 = "3e821bb5e9d487fa10290451332f63fe2e61638250ed58e5eb0669a14a5af909"
 
+PIN_4F0_TEAM_SHA256 = "d51cd3d99da4edd6a0c7b395c64469c3e9987301a92bf70082b29295168728c8"
+
+PUBLISHED_PINS = (
+    ("preview-release.json", PIN_B0_SHA256),
+    ("preview-next.json", PIN_CB5_SHA256),
+    ("preview-third.json", PIN_8B2_SHA256),
+    ("preview-team.json", PIN_4F0_TEAM_SHA256),
+    ("preview-fifth.json", "c8bd252d8118da69eb90726f40c8cc2d4ed8ff71637b4923df67847811e0c866"),
+)
+
 def load_preview_pins(directory=Path(".")):
-    """Optional ordered slots. Opening a slot cannot alter either published preview."""
-    raw = []
-    for name in ("preview-release.json", "preview-next.json", "preview-third.json", "preview-team.json"):
-        file = directory / name
-        if file.exists() or file.is_symlink():
-            require(file.is_file() and not file.is_symlink() and file.stat().st_size <= 16_000,
-                    "Preview pin must be a bounded regular file: " + name)
-            raw.append(file.read_bytes())
-        else:
-            raw.append(None)
-    primary, next_pin, third, team = raw
-    if next_pin is not None:
-        require(primary is not None and sha(primary) == PIN_B0_SHA256,
-                "Adding a preview requires the exact original b0 pin bytes")
-    if third is not None:
-        require(primary is not None and sha(primary) == PIN_B0_SHA256
-                and next_pin is not None and sha(next_pin) == PIN_CB5_SHA256,
-                "Adding a third preview requires both exact published pins")
-    if team is not None:
-        require(all(buf is not None and sha(buf) == expected for buf, expected in zip(
-            raw[:3], (PIN_B0_SHA256, PIN_CB5_SHA256, PIN_8B2_SHA256))),
-            "Adding a team preview requires all three exact published pins")
+    """All five published pins are mandatory and byte-exact."""
     pins = []
-    for i, buf in enumerate(raw):
-        if buf is None:
-            continue
-        pin = json_unique(buf)
-        require(type(pin) is dict and (pin.get("kind") == "team" if i==3 else "kind" not in pin),
-                "Team receipts only belong in the fourth slot")
-        pins.append(pin)
-    for pin in pins:
+    for i, (name, digest) in enumerate(PUBLISHED_PINS):
+        file = directory / name
+        require(file.is_file() and not file.is_symlink() and file.stat().st_size <= 16_000,
+                "Preview pin must be a bounded regular file: " + name)
+        raw = file.read_bytes()
+        require(sha(raw) == digest, "Published preview pin altered: " + name)
+        pin = json_unique(raw)
+        require(type(pin) is dict and (pin.get("kind") == "team" if i >= 3 else "kind" not in pin),
+                "Only the fourth and fifth preview permit team receipts")
         validate_pin(pin)
+        pins.append(pin)
     require(len({p["source_commit"] for p in pins}) == len(pins), "Preview commits must differ")
     return pins
+
+
+def manifest_bytes(pin):
+    """Exactly preserve the published ordinary and team manifest bytes."""
+    manifest = dict(pin, label="Preview; progression is not saved",
+                    browser_acceptance=("Exact raw Chrome opening, four-seat result and restart; not physical iPhone"
+                                        if pin.get("kind") == "team" else "Exact raw nonpersisting Chrome smoke; not physical iPhone"))
+    return (json.dumps(manifest, indent=2)+"\n").encode()
 
 
 def stage_preview(p, root, fetch=received_archive, *, retained=None):
@@ -177,7 +176,7 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
         require(not preview.exists() and not preview.is_symlink(), "Preview staged already")
     else:
         require(preview.is_dir() and not preview.is_symlink()
-                and 0 < len(retained) <= (3 if p.get("kind") == "team" else 2), "Retained preview list is missing")
+                and 0 < len(retained) <= (4 if p.get("kind") == "team" else 2), "Retained preview list is missing")
         expected_retained = {}
         prior_routes = {route}
         for pin in retained:
@@ -187,15 +186,14 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
             prior_routes.add(prior)
             prefix = f"preview/{prior}/"
             expected_retained.update({prefix+n:pin["files_sha256"][n] for n in FILES})
-            manifest = dict(pin, label="Preview; progression is not saved",
-                            browser_acceptance="Exact raw nonpersisting Chrome smoke; not physical iPhone")
-            expected_retained[prefix+"PREVIEW_MANIFEST.json"] = sha((json.dumps(manifest,indent=2)+"\n").encode())
+            expected_retained[prefix+"PREVIEW_MANIFEST.json"] = sha(manifest_bytes(pin))
         require(set(retained_files) == set(expected_retained)
                 and all(retained_files[n][1] == h for n,h in expected_retained.items()),
                 "Retained immutable preview is missing, changed or collides")
     if p.get("kind") == "team":
-        require(retained is not None and len(retained)==3 and all("kind" not in q for q in retained),
-                "Team archive must follow exactly three ordinary previews")
+        require(retained is not None and [q.get("kind") for q in retained] in
+                ([None, None, None], [None, None, None, "team"]),
+                "Team archive must follow three ordinary previews and at most one team preview")
     target = preview if retained is None else preview / route
     require(not target.exists() and not target.is_symlink(), "Preview target exists")
     data = fetch(p["archive_url"])
@@ -226,10 +224,7 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
                 file = dest / n
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_bytes(content)
-        generated = dict(p, label="Preview; progression is not saved",
-                         browser_acceptance=("Exact raw Chrome opening, four-seat result and restart; not physical iPhone"
-                                             if p.get("kind")=="team" else "Exact raw nonpersisting Chrome smoke; not physical iPhone"))
-        (dest/"PREVIEW_MANIFEST.json").write_text(json.dumps(generated,indent=2)+"\n")
+        (dest/"PREVIEW_MANIFEST.json").write_bytes(manifest_bytes(p))
         fresh = stable_snapshot(staging)
         require(bool(fresh) and set(fresh) == {f"{route}/{n}" for n in FILES | {"PREVIEW_MANIFEST.json"}},
                 "Preview stage contains unexpected payload")
