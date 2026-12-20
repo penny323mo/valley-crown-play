@@ -30,6 +30,8 @@ ENGINE_NOTICE = {
 FILES = RUNTIME | NOTICES
 CRITICAL = {"index.html", "index.js", "index.pck", "index.wasm"}
 RECEIPT = "production-smoke-receipt.json"
+TEAM_RECEIPT = "team-web-receipt.json"
+from team_preview_receipt import verify_team_receipt
 FIELDS = {"source_commit", "workflow_run_id", "source_artifact_id", "source_artifact_sha256",
           "archive_url", "archive_sha256", "smoke_sha256", "files_sha256"}
 
@@ -53,7 +55,8 @@ def release_url(commit):
     return RELEASE_PREFIX + f"frontier-preview-{commit}/frontier-preview-{commit}.zip"
 
 def validate_pin(p):
-    require(type(p) is dict and set(p) == FIELDS, "Unexpected preview pin fields")
+    require(type(p) is dict and (set(p) == FIELDS or
+            (set(p) == FIELDS | {"kind"} and p.get("kind") == "team")), "Unexpected preview pin fields")
     c = p["source_commit"]
     require(type(c) is str and COMMIT.fullmatch(c), "Expected full immutable source commit")
     require(p["archive_url"] == release_url(c), "Unexpected preview archive host/path")
@@ -69,6 +72,8 @@ def validate_pin(p):
 def verify_smoke(raw, pins):
     require(len(raw) <= 64_000 and sha(raw) == pins["smoke_sha256"], "Raw smoke receipt hash mismatch")
     r = json_unique(raw)
+    if pins.get("kind") == "team":
+        return verify_team_receipt(r, pins)
     require(type(r) is dict and set(r) == {"phase", "viewport", "observer", "legacySaveCanary",
               "servedSha256", "regionsChanged", "sourceCommit", "productionFiles"},
             "Unexpected smoke receipt fields")
@@ -94,7 +99,8 @@ def verify_index(html):
     require(len(hits) == 1, "Unknown preview launcher")
     cfg = json_unique(hits[0])
     require(cfg.get("executable") == "index" and cfg.get("persistentPaths") == []
-            and not cfg.get("serviceWorker") and b"__frontierQA" not in html,
+            and not cfg.get("serviceWorker") and b"__frontierQA" not in html
+            and b"__teamWebQA" not in html,
             "Launcher is not the isolated, no-persistence release")
 
 def received_archive(url):
@@ -117,10 +123,12 @@ PIN_B0_SHA256 = "09fc177e125f96ad8a1e6d8faa37de2ce06f9031f30734d52d8e7594a685297
 
 PIN_CB5_SHA256 = "9650112e3e857e046e9dfdbf1417e9fa49755fcf9ad5843c26f150e16d172b44"
 
+PIN_8B2_SHA256 = "3e821bb5e9d487fa10290451332f63fe2e61638250ed58e5eb0669a14a5af909"
+
 def load_preview_pins(directory=Path(".")):
     """Optional ordered slots. Opening a slot cannot alter either published preview."""
     raw = []
-    for name in ("preview-release.json", "preview-next.json", "preview-third.json"):
+    for name in ("preview-release.json", "preview-next.json", "preview-third.json", "preview-team.json"):
         file = directory / name
         if file.exists() or file.is_symlink():
             require(file.is_file() and not file.is_symlink() and file.stat().st_size <= 16_000,
@@ -128,7 +136,7 @@ def load_preview_pins(directory=Path(".")):
             raw.append(file.read_bytes())
         else:
             raw.append(None)
-    primary, next_pin, third = raw
+    primary, next_pin, third, team = raw
     if next_pin is not None:
         require(primary is not None and sha(primary) == PIN_B0_SHA256,
                 "Adding a preview requires the exact original b0 pin bytes")
@@ -136,7 +144,18 @@ def load_preview_pins(directory=Path(".")):
         require(primary is not None and sha(primary) == PIN_B0_SHA256
                 and next_pin is not None and sha(next_pin) == PIN_CB5_SHA256,
                 "Adding a third preview requires both exact published pins")
-    pins = [json_unique(buf) for buf in raw if buf is not None]
+    if team is not None:
+        require(all(buf is not None and sha(buf) == expected for buf, expected in zip(
+            raw[:3], (PIN_B0_SHA256, PIN_CB5_SHA256, PIN_8B2_SHA256))),
+            "Adding a team preview requires all three exact published pins")
+    pins = []
+    for i, buf in enumerate(raw):
+        if buf is None:
+            continue
+        pin = json_unique(buf)
+        require(type(pin) is dict and (pin.get("kind") == "team" if i==3 else "kind" not in pin),
+                "Team receipts only belong in the fourth slot")
+        pins.append(pin)
     for pin in pins:
         validate_pin(pin)
     require(len({p["source_commit"] for p in pins}) == len(pins), "Preview commits must differ")
@@ -158,7 +177,7 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
         require(not preview.exists() and not preview.is_symlink(), "Preview staged already")
     else:
         require(preview.is_dir() and not preview.is_symlink()
-                and 0 < len(retained) <= 2, "Retained preview list is missing")
+                and 0 < len(retained) <= (3 if p.get("kind") == "team" else 2), "Retained preview list is missing")
         expected_retained = {}
         prior_routes = {route}
         for pin in retained:
@@ -174,11 +193,15 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
         require(set(retained_files) == set(expected_retained)
                 and all(retained_files[n][1] == h for n,h in expected_retained.items()),
                 "Retained immutable preview is missing, changed or collides")
+    if p.get("kind") == "team":
+        require(retained is not None and len(retained)==3 and all("kind" not in q for q in retained),
+                "Team archive must follow exactly three ordinary previews")
     target = preview if retained is None else preview / route
     require(not target.exists() and not target.is_symlink(), "Preview target exists")
     data = fetch(p["archive_url"])
     require(len(data) <= LIMIT_ZIP and sha(data) == p["archive_sha256"], "Preview archive hash mismatch")
-    expected = {f"production/{n}" for n in FILES} | {RECEIPT}
+    receipt_name = TEAM_RECEIPT if p.get("kind") == "team" else RECEIPT
+    expected = {f"production/{n}" for n in FILES} | {receipt_name}
     with tempfile.TemporaryDirectory(prefix="frontier-preview-", dir=root.parent) as temp:
         staging = Path(temp) / "preview"
         dest = staging / route
@@ -193,10 +216,10 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
                 mode = stat.S_IFMT(entry.external_attr >> 16)
                 require(not entry.is_dir() and mode in (0,stat.S_IFREG) and entry.orig_filename==entry.filename and not (entry.flag_bits & 1),
                         "Only regular unencrypted files allowed")
-            smoke = verify_smoke(z.read(RECEIPT), p)
+            smoke = verify_smoke(z.read(receipt_name), p)
             for n in sorted(FILES):
                 content = z.read(f"production/{n}")
-                require(len(content)==smoke["productionFiles"][n]["bytes"]
+                require(bool(content) and (p.get("kind") == "team" or len(content)==smoke["productionFiles"][n]["bytes"])
                         and sha(content)==p["files_sha256"][n], "Preview byte/hash mismatch: "+n)
                 if n=="index.html":
                     verify_index(content)
@@ -204,7 +227,8 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_bytes(content)
         generated = dict(p, label="Preview; progression is not saved",
-                         browser_acceptance="Exact raw nonpersisting Chrome smoke; not physical iPhone")
+                         browser_acceptance=("Exact raw Chrome opening, four-seat result and restart; not physical iPhone"
+                                             if p.get("kind")=="team" else "Exact raw nonpersisting Chrome smoke; not physical iPhone"))
         (dest/"PREVIEW_MANIFEST.json").write_text(json.dumps(generated,indent=2)+"\n")
         fresh = stable_snapshot(staging)
         require(bool(fresh) and set(fresh) == {f"{route}/{n}" for n in FILES | {"PREVIEW_MANIFEST.json"}},
