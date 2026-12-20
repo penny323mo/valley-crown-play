@@ -96,7 +96,5 @@ if __name__ == "__main__":
     )
     from preview import load_preview_pins, stage_preview
     pins = load_preview_pins()
-    if pins:
-        stage_preview(pins[0], pathlib.Path("_site"))
-    if len(pins) == 2:
-        stage_preview(pins[1], pathlib.Path("_site"), retained=pins[0])
+    for i,pin in enumerate(pins):
+        stage_preview(pin, pathlib.Path("_site"), retained=pins[:i] or None)

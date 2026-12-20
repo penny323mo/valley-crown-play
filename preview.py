@@ -115,10 +115,12 @@ def stable_snapshot(root):
 
 PIN_B0_SHA256 = "09fc177e125f96ad8a1e6d8faa37de2ce06f9031f30734d52d8e7594a685297a"
 
+PIN_CB5_SHA256 = "9650112e3e857e046e9dfdbf1417e9fa49755fcf9ad5843c26f150e16d172b44"
+
 def load_preview_pins(directory=Path(".")):
-    """Optional ordered slots: original production pin, then at most one successor."""
+    """Optional ordered slots. Opening a slot cannot alter either published preview."""
     raw = []
-    for name in ("preview-release.json", "preview-next.json"):
+    for name in ("preview-release.json", "preview-next.json", "preview-third.json"):
         file = directory / name
         if file.exists() or file.is_symlink():
             require(file.is_file() and not file.is_symlink() and file.stat().st_size <= 16_000,
@@ -126,15 +128,18 @@ def load_preview_pins(directory=Path(".")):
             raw.append(file.read_bytes())
         else:
             raw.append(None)
-    primary, next_pin = raw
+    primary, next_pin, third = raw
     if next_pin is not None:
         require(primary is not None and sha(primary) == PIN_B0_SHA256,
                 "Adding a preview requires the exact original b0 pin bytes")
+    if third is not None:
+        require(primary is not None and sha(primary) == PIN_B0_SHA256
+                and next_pin is not None and sha(next_pin) == PIN_CB5_SHA256,
+                "Adding a third preview requires both exact published pins")
     pins = [json_unique(buf) for buf in raw if buf is not None]
     for pin in pins:
         validate_pin(pin)
-    if len(pins) == 2:
-        require(pins[0]["source_commit"] != pins[1]["source_commit"], "Preview commits must differ")
+    require(len({p["source_commit"] for p in pins}) == len(pins), "Preview commits must differ")
     return pins
 
 
@@ -152,17 +157,23 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
     if retained is None:
         require(not preview.exists() and not preview.is_symlink(), "Preview staged already")
     else:
-        validate_pin(retained)
-        prior = retained["source_commit"]
-        prefix = f"preview/{prior}/"
-        require(prior != route and preview.is_dir() and not preview.is_symlink()
-                and {f"{prefix}{n}" for n in FILES | {"PREVIEW_MANIFEST.json"}} == set(retained_files)
-                and all(retained_files[prefix+n][1] == retained["files_sha256"][n] for n in FILES),
+        require(preview.is_dir() and not preview.is_symlink()
+                and 0 < len(retained) <= 2, "Retained preview list is missing")
+        expected_retained = {}
+        prior_routes = {route}
+        for pin in retained:
+            validate_pin(pin)
+            prior = pin["source_commit"]
+            require(prior not in prior_routes, "Retained preview route collides")
+            prior_routes.add(prior)
+            prefix = f"preview/{prior}/"
+            expected_retained.update({prefix+n:pin["files_sha256"][n] for n in FILES})
+            manifest = dict(pin, label="Preview; progression is not saved",
+                            browser_acceptance="Exact raw nonpersisting Chrome smoke; not physical iPhone")
+            expected_retained[prefix+"PREVIEW_MANIFEST.json"] = sha((json.dumps(manifest,indent=2)+"\n").encode())
+        require(set(retained_files) == set(expected_retained)
+                and all(retained_files[n][1] == h for n,h in expected_retained.items()),
                 "Retained immutable preview is missing, changed or collides")
-        manifest = dict(retained, label="Preview; progression is not saved",
-                        browser_acceptance="Exact raw nonpersisting Chrome smoke; not physical iPhone")
-        require(retained_files[prefix+"PREVIEW_MANIFEST.json"][1] == sha((json.dumps(manifest,indent=2)+"\n").encode()),
-                "Retained preview manifest differs")
     target = preview if retained is None else preview / route
     require(not target.exists() and not target.is_symlink(), "Preview target exists")
     data = fetch(p["archive_url"])
