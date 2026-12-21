@@ -1,0 +1,32 @@
+{
+  "kind": "team",
+  "source_commit": "834cb7d3bbe1afd712ff7568d7c3791c6fdc7afb",
+  "workflow_run_id": 50725840339,
+  "source_artifact_id": 17407141446,
+  "source_artifact_sha256": "355e5d55fdad10a595312d3308400799dc38011fdaa3b713985dec492910a683",
+  "archive_url": "https://github.com/penny323mo/valley-crown/releases/download/frontier-preview-834cb7d3bbe1afd712ff7568d7c3791c6fdc7afb/frontier-preview-834cb7d3bbe1afd712ff7568d7c3791c6fdc7afb.zip",
+  "archive_sha256": "da4f625eefd35ab32019b3decbf6a97311818dd32cdb6f407982e1ae889cd084",
+  "smoke_sha256": "f4a97c5d8239f343e406c8cc1ee3ba95dee270356e9f943ab32a34e1de752973",
+  "files_sha256": {
+    "index.apple-touch-icon.png": "9b374ecbc8558f480421e646f38aaa8a69d5b1d65ff7b48d0735da214c46773a",
+    "index.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
+    "index.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+    "index.html": "e14dbcceaad31cdfea36e136b5d4f27703bf3e7c018b646a48a06d4b88f59660",
+    "index.icon.png": "08808dd5397e9a502cb3624944151f87a9705b5b66b5c365c5ca4c6ab51525f5",
+    "index.js": "e3f56ee40e6f84371053db06692cfac15e2c8659547b11c6b2dfa1996dabd981",
+    "index.pck": "fa106bcf4dfd4d066cfc80c48ade2508600e92a4638a37b6f91edd8fa9e07b2c",
+    "index.png": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
+    "index.wasm": "26b61ce95247012ab3dca3ff51e96d1cdbff44ee91a8c20a83e150afca83f1b6",
+    "notices/ASSET-CREDITS.md": "1fd87e8b77cc62f27c7d5b5421e74a6c25820a3195defb3b8660b0726bfddb83",
+    "notices/GODOT-COPYRIGHT.txt": "b3330849267d56ddd3d62a513817506606c2195034411fe05859f0140bff9d8a",
+    "notices/GODOT-LICENSE.txt": "b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80",
+    "notices/LANDSCAPE-CREDITS.md": "2a2a7a5518d74bac950d0b7de9edb4d317bab59a673580d9254870517f600ba2",
+    "notices/NOTO-LICENSE.txt": "849f4ea9c214fa4ac3593b770c699f387534b11ce671264c1b10d85bdcb5997b",
+    "notices/fort-source.json": "91bab2093d3f17267018c2873325cfb2efb7680a3a98bb54e531b6b6515eebfa",
+    "notices/kaykit-animations.txt": "373b159044d1a886ed15f57ca5a7673ba14e2623c460283452705f2056912ed9",
+    "notices/quaternius-base.txt": "0f4beaf0fe360a7732e58bbe3dbf60a2422367fbea60cb9ea4add968f383268e",
+    "notices/quaternius-outfits.txt": "2202cc2f608c4210790b112e5f121bc2e7f8dced7b5b1c7f4be6203461bdebbb",
+    "notices/quaternius-ual.txt": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061",
+    "notices/quaternius-ual2.txt": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061"
+  }
+}
