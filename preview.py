@@ -139,6 +139,7 @@ PUBLISHED_PINS = (
     ("preview-ninth.json", "754a7d159f99c902996557d84353f9b4cab6c385b628ab47d92b1f58e1183300"),
     ("preview-realm-current.json", "b084bd797ee44717cb7b637ad2890ba54e2f5d85a7b7ae0e669934a54d2ece13"),
     ("preview-team-expansion.json", "6cde83429e7fc89f55a19b6f801a3f46b012f27a8104d08df148e62051079af4"),
+    ("preview-team-offset.json", "c0aff81e1e487cf5bc830fcebb3359ca9fcc2140a61c4c9b4439b9009c71d143"),
 )
 
 def load_preview_pins(directory=Path(".")):
@@ -182,20 +183,26 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
     retained_files = {n: v for n, v in before.items() if n.startswith("preview/")}
     if p.get("kind") == "realm-current":
         chain = load_preview_pins()
-        require(len(chain) == 11 and chain[9] == p and retained == chain[:9]
+        require(len(chain) == 12 and chain[9] == p and retained == chain[:9]
                 and len(before) == 241 and len(retained_files) == 189,
                 "Fresh Realm must append to the exact locked nine-preview stage")
     latest_team = p.get("kind") == "team" and retained is not None and len(retained) == 10
     if latest_team:
         chain = load_preview_pins()
-        require(len(chain) == 11 and chain[-1] == p and retained == chain[:10]
+        require(len(chain) == 12 and chain[10] == p and retained == chain[:10]
                 and len(before) == 262 and len(retained_files) == 210,
                 "Expansion Team must append to the exact ten retained routes")
+    offset_team = p.get("kind") == "team" and retained is not None and len(retained) == 11
+    if offset_team:
+        chain = load_preview_pins()
+        require(len(chain) == 12 and chain[11] == p and retained == chain[:11]
+                and len(before) == 283 and len(retained_files) == 231,
+                "Offset Team must append to the exact eleven retained routes")
     if retained is None:
         require(not preview.exists() and not preview.is_symlink(), "Preview staged already")
     else:
         require(preview.is_dir() and not preview.is_symlink()
-                and 0 < len(retained) <= (10 if latest_team else 9 if p.get("kind") == "realm-current" else 8 if p.get("kind") == "team" else 2), "Retained preview list is missing")
+                and 0 < len(retained) <= (11 if offset_team else 10 if latest_team else 9 if p.get("kind") == "realm-current" else 8 if p.get("kind") == "team" else 2), "Retained preview list is missing")
         expected_retained = {}
         prior_routes = {route}
         for pin in retained:
@@ -209,7 +216,7 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
         require(set(retained_files) == set(expected_retained)
                 and all(retained_files[n][1] == h for n,h in expected_retained.items()),
                 "Retained immutable preview is missing, changed or collides")
-    if p.get("kind") == "team" and not latest_team:
+    if p.get("kind") == "team" and not latest_team and not offset_team:
         require(retained is not None and 3 <= len(retained) <= 8
                 and [q.get("kind") for q in retained] == [None, None, None] + ["team"] * (len(retained)-3),
                 "Team archive must follow exactly three ordinary previews and zero to five previous team previews")
