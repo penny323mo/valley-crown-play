@@ -1,0 +1,123 @@
+{
+  "delta": {
+    "delta": {
+      "bytes": 2503154,
+      "sha256": "f70e5197dd2d8101f5c10eb211b972de212267ee78c646aedcb57706db9f1bea"
+    },
+    "donor": {
+      "bytes": 16154380,
+      "sha256": "720d87b1fafd1758b14ffd3dee3683cf043504f6b5aad4409d9e38ccf8f2bd7c"
+    },
+    "target": {
+      "bytes": 16173452,
+      "sha256": "21210427448a80b5007559bfd0b18e0553fb6349edff85126bb980163911dcb6"
+    }
+  },
+  "donor": "9340ed70824b2e5291823f0a3c4303e97beaa5d7",
+  "logical": {
+    "archive_sha256": "668b5170273c3f40e56585a792dd81da755ee1e3d472dd9ad19990bb98b836b3",
+    "archive_url": "https://github.com/penny323mo/valley-crown/releases/download/frontier-preview-95e237d3e393930bf755ea3cffd02127e1b98dd1/frontier-preview-95e237d3e393930bf755ea3cffd02127e1b98dd1.zip",
+    "files_sha256": {
+      "index.apple-touch-icon.png": "9b374ecbc8558f480421e646f38aaa8a69d5b1d65ff7b48d0735da214c46773a",
+      "index.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
+      "index.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+      "index.html": "b692a854e358cf0d2c77526fb65770dda38c5154112c8af0dc748085423bed0a",
+      "index.icon.png": "08808dd5397e9a502cb3624944151f87a9705b5b66b5c365c5ca4c6ab51525f5",
+      "index.js": "e3f56ee40e6f84371053db06692cfac15e2c8659547b11c6b2dfa1996dabd981",
+      "index.pck": "21210427448a80b5007559bfd0b18e0553fb6349edff85126bb980163911dcb6",
+      "index.png": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
+      "index.wasm": "26b61ce95247012ab3dca3ff51e96d1cdbff44ee91a8c20a83e150afca83f1b6",
+      "notices/ASSET-CREDITS.md": "1fd87e8b77cc62f27c7d5b5421e74a6c25820a3195defb3b8660b0726bfddb83",
+      "notices/GODOT-COPYRIGHT.txt": "b3330849267d56ddd3d62a513817506606c2195034411fe05859f0140bff9d8a",
+      "notices/GODOT-LICENSE.txt": "b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80",
+      "notices/LANDSCAPE-CREDITS.md": "2a2a7a5518d74bac950d0b7de9edb4d317bab59a673580d9254870517f600ba2",
+      "notices/NOTO-LICENSE.txt": "849f4ea9c214fa4ac3593b770c699f387534b11ce671264c1b10d85bdcb5997b",
+      "notices/fort-source.json": "91bab2093d3f17267018c2873325cfb2efb7680a3a98bb54e531b6b6515eebfa",
+      "notices/kaykit-animations.txt": "373b159044d1a886ed15f57ca5a7673ba14e2623c460283452705f2056912ed9",
+      "notices/quaternius-base.txt": "0f4beaf0fe360a7732e58bbe3dbf60a2422367fbea60cb9ea4add968f383268e",
+      "notices/quaternius-outfits.txt": "2202cc2f608c4210790b112e5f121bc2e7f8dced7b5b1c7f4be6203461bdebbb",
+      "notices/quaternius-ual.txt": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061",
+      "notices/quaternius-ual2.txt": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061"
+    },
+    "smoke_sha256": "d4828caa377bdd43079c07746311db07e5a956a605eb8f81330763980bb87f12",
+    "source_artifact_id": 17408901484,
+    "source_artifact_sha256": "ebeb9501ac2b251e4297f7bc3a06ea19ac493d5fed638488e6367ea7d9f3f73b",
+    "source_commit": "95e237d3e393930bf755ea3cffd02127e1b98dd1",
+    "workflow_run_id": 50730642370
+  },
+  "physical": {
+    "compact-loader.js": {
+      "bytes": 2587,
+      "sha256": "3717923a07dfb95597bc487bc44d0c0fdb7f7ee3dbabbb7d8078a813b41a8af3"
+    },
+    "index.apple-touch-icon.png": {
+      "bytes": 11952,
+      "sha256": "9b374ecbc8558f480421e646f38aaa8a69d5b1d65ff7b48d0735da214c46773a"
+    },
+    "index.html": {
+      "bytes": 6103,
+      "sha256": "3f4c94fbcd06486fd0e604e0c676d0e7f7a0df5b4c62d5d0c98b00e067d4d1d2"
+    },
+    "index.icon.png": {
+      "bytes": 5702,
+      "sha256": "08808dd5397e9a502cb3624944151f87a9705b5b66b5c365c5ca4c6ab51525f5"
+    },
+    "index.png": {
+      "bytes": 21443,
+      "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+    },
+    "notices/ASSET-CREDITS.md": {
+      "bytes": 1937,
+      "sha256": "1fd87e8b77cc62f27c7d5b5421e74a6c25820a3195defb3b8660b0726bfddb83"
+    },
+    "notices/GODOT-COPYRIGHT.txt": {
+      "bytes": 99790,
+      "sha256": "b3330849267d56ddd3d62a513817506606c2195034411fe05859f0140bff9d8a"
+    },
+    "notices/GODOT-LICENSE.txt": {
+      "bytes": 1149,
+      "sha256": "b0435e3b3e4e55238f05f4b306f30524a1b2e20147810d436eaa554fa6855c80"
+    },
+    "notices/LANDSCAPE-CREDITS.md": {
+      "bytes": 1109,
+      "sha256": "2a2a7a5518d74bac950d0b7de9edb4d317bab59a673580d9254870517f600ba2"
+    },
+    "notices/NOTO-LICENSE.txt": {
+      "bytes": 14712,
+      "sha256": "849f4ea9c214fa4ac3593b770c699f387534b11ce671264c1b10d85bdcb5997b"
+    },
+    "notices/fort-source.json": {
+      "bytes": 2906,
+      "sha256": "91bab2093d3f17267018c2873325cfb2efb7680a3a98bb54e531b6b6515eebfa"
+    },
+    "notices/kaykit-animations.txt": {
+      "bytes": 1548,
+      "sha256": "373b159044d1a886ed15f57ca5a7673ba14e2623c460283452705f2056912ed9"
+    },
+    "notices/quaternius-base.txt": {
+      "bytes": 806,
+      "sha256": "0f4beaf0fe360a7732e58bbe3dbf60a2422367fbea60cb9ea4add968f383268e"
+    },
+    "notices/quaternius-outfits.txt": {
+      "bytes": 728,
+      "sha256": "2202cc2f608c4210790b112e5f121bc2e7f8dced7b5b1c7f4be6203461bdebbb"
+    },
+    "notices/quaternius-ual.txt": {
+      "bytes": 332,
+      "sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061"
+    },
+    "notices/quaternius-ual2.txt": {
+      "bytes": 332,
+      "sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061"
+    },
+    "pack.vcd": {
+      "bytes": 2503154,
+      "sha256": "f70e5197dd2d8101f5c10eb211b972de212267ee78c646aedcb57706db9f1bea"
+    }
+  },
+  "terminal": {
+    "receipt_sha256": "9256aa815875e0222059d0142bfa4691c9983dfbf51885b2b510d6f52b40b8a0",
+    "receipt_utf8": "{\n  \"sourceCommit\": \"95e237d3e393930bf755ea3cffd02127e1b98dd1\",\n  \"archiveSHA256\": \"ebeb9501ac2b251e4297f7bc3a06ea19ac493d5fed638488e6367ea7d9f3f73b\",\n  \"servedSha256\": {\n    \"index.html\": \"b692a854e358cf0d2c77526fb65770dda38c5154112c8af0dc748085423bed0a\",\n    \"index.js\": \"e3f56ee40e6f84371053db06692cfac15e2c8659547b11c6b2dfa1996dabd981\",\n    \"index.pck\": \"21210427448a80b5007559bfd0b18e0553fb6349edff85126bb980163911dcb6\",\n    \"index.wasm\": \"26b61ce95247012ab3dca3ff51e96d1cdbff44ee91a8c20a83e150afca83f1b6\"\n  },\n  \"viewport\": [\n    844,\n    390\n  ],\n  \"scope\": \"unchanged clean 2-player Realm ZIP bytes, SwiftShader, no test observer, no iPhone/public claim\",\n  \"terminal\": \"natural canvas result; read winner and reason from result PNG, not from this script\",\n  \"restart\": \"real tap on first result button, same opening visible without reload\",\n  \"wallMs\": 1169814,\n  \"launch\": [\n    323,\n    260\n  ],\n  \"rematchAt\": [\n    329,\n    249\n  ],\n  \"canvas\": {\n    \"opening\": {\n      \"upperGold\": 7,\n      \"lowerGold\": 0,\n      \"flatCard\": 0.012181616832779624,\n      \"leftButtonRatio\": 0,\n      \"rightButtonRatio\": 0,\n      \"openingSceneDiff\": 0.8975503663003663,\n      \"openingDockDiff\": 0.9431818181818182\n    },\n    \"result\": {\n      \"upperGold\": 0,\n      \"lowerGold\": 355,\n      \"flatCard\": 1,\n      \"leftButtonRatio\": 1,\n      \"rightButtonRatio\": 1\n    },\n    \"rematch\": {\n      \"upperGold\": 7,\n      \"lowerGold\": 0,\n      \"flatCard\": 0.012181616832779624,\n      \"leftButtonRatio\": 0,\n      \"rightButtonRatio\": 0,\n      \"openingSceneDiff\": 0.006845238095238095,\n      \"openingDockDiff\": 0\n    }\n  },\n  \"idbOpens\": 0\n}\n",
+    "source_archive_sha256": "ebeb9501ac2b251e4297f7bc3a06ea19ac493d5fed638488e6367ea7d9f3f73b"
+  }
+}

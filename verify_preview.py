@@ -16,6 +16,8 @@ from preview import load_preview_pins
 pins = load_preview_pins()
 assert pins, "Expected at least one preview pin"
 routes = [("preview/" + pin["source_commit"] + "/", pin) for pin in pins]
+from compact_realm import compact_inventory, get_pin, SOURCE as COMPACT_SOURCE
+compact_files = compact_inventory(get_pin())
 
 def sha_file(path):
     assert path.is_file() and not path.is_symlink(), str(path)
@@ -24,11 +26,13 @@ def sha_file(path):
 def stage():
     extra = {prefix + name for prefix, pin in routes
              for name in set(pin["files_sha256"]) | {"PREVIEW_MANIFEST.json"}}
+    extra.update(compact_files)
     all_paths = {p.relative_to(ROOT).as_posix(): sha_file(p) for p in ROOT.rglob("*") if p.is_file()}
     assert len(baseline) == 52 and set(all_paths) == set(baseline) | extra
     assert all(all_paths[n] == info for n, info in baseline.items()), "Stable Pages files changed before deploy"
     for prefix, pin in routes:
         assert all(all_paths[prefix+n]["sha256"] == digest for n, digest in pin["files_sha256"].items())
+    assert all(all_paths[n]["sha256"] == h for n,h in compact_files.items())
     print(f"Stable files unchanged: {len(baseline)}; new preview files: {len(extra)}")
     return all_paths, extra
 
@@ -59,8 +63,9 @@ if "--public" in sys.argv:
         paths = list(pool.map(read_one, targets))
     print(json.dumps({"public_origin":urlsplit(BASE).netloc,
                       "source_commit":pins[0]["source_commit"],
-                      "source_commits":[pin["source_commit"] for pin in pins],
+                      "source_commits":[pin["source_commit"] for pin in pins]+[COMPACT_SOURCE],
+                      "compact_verified":sum(n in compact_files for n in paths),
                       "stable_verified":sum(n in baseline for n in paths),
                       "preview_verified":sum(n in extras for n in paths),
                       "preview_verified_by_commit":{pin["source_commit"]:sum(n.startswith(prefix) for n in paths)
-                                                    for prefix, pin in routes}}))
+                                                    for prefix, pin in routes}|{COMPACT_SOURCE:sum(n in compact_files for n in paths)}}))

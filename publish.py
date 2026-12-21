@@ -98,3 +98,5 @@ if __name__ == "__main__":
     pins = load_preview_pins()
     for i,pin in enumerate(pins):
         stage_preview(pin, pathlib.Path("_site"), retained=pins[:i] or None)
+    from compact_realm import stage_compact
+    stage_compact(pathlib.Path("_site"))
