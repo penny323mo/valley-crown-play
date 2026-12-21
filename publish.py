@@ -104,3 +104,5 @@ if __name__ == "__main__":
     stage_compact_team(pathlib.Path("_site"))
     from compact_team_home import stage as stage_team_home
     stage_team_home(pathlib.Path("_site"))
+    from compact_team_midgame import stage as stage_team_midgame
+    stage_team_midgame(pathlib.Path("_site"))
