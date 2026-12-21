@@ -138,6 +138,7 @@ PUBLISHED_PINS = (
     ("preview-eighth.json", "32eb4797acb4fd9f8df612675ee0b34847d55ca59a2ebe594ceca269007aa575"),
     ("preview-ninth.json", "754a7d159f99c902996557d84353f9b4cab6c385b628ab47d92b1f58e1183300"),
     ("preview-realm-current.json", "b084bd797ee44717cb7b637ad2890ba54e2f5d85a7b7ae0e669934a54d2ece13"),
+    ("preview-team-expansion.json", "6cde83429e7fc89f55a19b6f801a3f46b012f27a8104d08df148e62051079af4"),
 )
 
 def load_preview_pins(directory=Path(".")):
@@ -150,7 +151,7 @@ def load_preview_pins(directory=Path(".")):
         raw = file.read_bytes()
         require(sha(raw) == digest, "Published preview pin altered: " + name)
         pin = json_unique(raw)
-        require(type(pin) is dict and pin.get("kind") == (None if i<3 else "team" if i<9 else "realm-current"),
+        require(type(pin) is dict and pin.get("kind") == (None if i<3 else "realm-current" if i==9 else "team"),
                 "Wrong exact preview kind in the locked route order")
         validate_pin(pin)
         pins.append(pin)
@@ -181,14 +182,20 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
     retained_files = {n: v for n, v in before.items() if n.startswith("preview/")}
     if p.get("kind") == "realm-current":
         chain = load_preview_pins()
-        require(len(chain) == 10 and chain[-1] == p and retained == chain[:9]
+        require(len(chain) == 11 and chain[9] == p and retained == chain[:9]
                 and len(before) == 241 and len(retained_files) == 189,
                 "Fresh Realm must append to the exact locked nine-preview stage")
+    latest_team = p.get("kind") == "team" and retained is not None and len(retained) == 10
+    if latest_team:
+        chain = load_preview_pins()
+        require(len(chain) == 11 and chain[-1] == p and retained == chain[:10]
+                and len(before) == 262 and len(retained_files) == 210,
+                "Expansion Team must append to the exact ten retained routes")
     if retained is None:
         require(not preview.exists() and not preview.is_symlink(), "Preview staged already")
     else:
         require(preview.is_dir() and not preview.is_symlink()
-                and 0 < len(retained) <= (9 if p.get("kind") == "realm-current" else 8 if p.get("kind") == "team" else 2), "Retained preview list is missing")
+                and 0 < len(retained) <= (10 if latest_team else 9 if p.get("kind") == "realm-current" else 8 if p.get("kind") == "team" else 2), "Retained preview list is missing")
         expected_retained = {}
         prior_routes = {route}
         for pin in retained:
@@ -202,7 +209,7 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
         require(set(retained_files) == set(expected_retained)
                 and all(retained_files[n][1] == h for n,h in expected_retained.items()),
                 "Retained immutable preview is missing, changed or collides")
-    if p.get("kind") == "team":
+    if p.get("kind") == "team" and not latest_team:
         require(retained is not None and 3 <= len(retained) <= 8
                 and [q.get("kind") for q in retained] == [None, None, None] + ["team"] * (len(retained)-3),
                 "Team archive must follow exactly three ordinary previews and zero to five previous team previews")
@@ -227,6 +234,23 @@ def stage_preview(p, root, fetch=received_archive, *, retained=None):
                 require(not entry.is_dir() and mode in (0,stat.S_IFREG) and entry.orig_filename==entry.filename and not (entry.flag_bits & 1),
                         "Only regular unencrypted files allowed")
             smoke = verify_smoke(z.read(receipt_name), p)
+            if latest_team:
+                fifth = smoke.get("fifth", {})
+                setup = fifth.get("setup", {})
+                frames = fifth.get("received", {})
+                require(fifth.get("debit") == 70
+                        and type(fifth.get("markerPixels")) is int and fifth["markerPixels"] >= 15
+                        and setup.get("site") == [49,-3] and setup.get("count") == 6
+                        and setup.get("sites") == 4 and setup.get("pledges") == [0,1,2,3]
+                        and setup.get("visible") == setup.get("mask") == 19
+                        and setup.get("stockLeft") == 0 and setup.get("enemyAI") is False
+                        and type(setup.get("wood")) is int and 314 <= setup["wood"] <= 330
+                        and type(fifth.get("afterTicks")) is int
+                        and fifth["afterTicks"] > setup.get("ticks", fifth["afterTicks"])
+                        and set(frames) == {"control","marker","completed"}
+                        and all(type(v) is str and SHA.fullmatch(v) for v in frames.values()),
+                        "Expansion Team missing exact same-run marker, receipt or completion")
+
             for n in sorted(FILES):
                 content = z.read(f"production/{n}")
                 require(bool(content) and (p.get("kind") == "team" or len(content)==smoke["productionFiles"][n]["bytes"])
