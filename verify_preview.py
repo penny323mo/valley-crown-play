@@ -22,6 +22,10 @@ from compact_team import compact_inventory as team_inventory, get_pin as get_tea
 team_files = team_inventory(get_team_pin())
 assert not set(compact_files).intersection(team_files), "Compact preview routes overlap"
 
+from compact_team_home import inventory as home_inventory, get_pin as get_home_pin, SOURCE as HOME_SOURCE
+home_files = home_inventory(get_home_pin())
+assert not (set(home_files) & (set(compact_files) | set(team_files)))
+
 def sha_file(path):
     assert path.is_file() and not path.is_symlink(), str(path)
     return {"bytes": path.stat().st_size, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
@@ -31,6 +35,7 @@ def stage():
              for name in set(pin["files_sha256"]) | {"PREVIEW_MANIFEST.json"}}
     extra.update(compact_files)
     extra.update(team_files)
+    extra.update(home_files)
     all_paths = {p.relative_to(ROOT).as_posix(): sha_file(p) for p in ROOT.rglob("*") if p.is_file()}
     assert len(baseline) == 52 and set(all_paths) == set(baseline) | extra
     assert all(all_paths[n] == info for n, info in baseline.items()), "Stable Pages files changed before deploy"
@@ -38,6 +43,7 @@ def stage():
         assert all(all_paths[prefix+n]["sha256"] == digest for n, digest in pin["files_sha256"].items())
     assert all(all_paths[n]["sha256"] == h for n,h in compact_files.items())
     assert all(all_paths[n]["sha256"] == h for n,h in team_files.items())
+    assert all(all_paths[n]["sha256"] == h for n,h in home_files.items())
     print(f"Stable files unchanged: {len(baseline)}; new preview files: {len(extra)}")
     return all_paths, extra
 
@@ -68,10 +74,10 @@ if "--public" in sys.argv:
         paths = list(pool.map(read_one, targets))
     print(json.dumps({"public_origin":urlsplit(BASE).netloc,
                       "source_commit":pins[0]["source_commit"],
-                      "source_commits":[pin["source_commit"] for pin in pins]+[COMPACT_SOURCE,TEAM_SOURCE],
+                      "source_commits":[pin["source_commit"] for pin in pins]+[COMPACT_SOURCE,TEAM_SOURCE,HOME_SOURCE],
                       "compact_verified":sum(n in compact_files for n in paths),
                       "compact_team_verified":sum(n in team_files for n in paths),
                       "stable_verified":sum(n in baseline for n in paths),
                       "preview_verified":sum(n in extras for n in paths),
                       "preview_verified_by_commit":{pin["source_commit"]:sum(n.startswith(prefix) for n in paths)
-                                                    for prefix, pin in routes}|{COMPACT_SOURCE:sum(n in compact_files for n in paths), TEAM_SOURCE:sum(n in team_files for n in paths)}}))
+                                                    for prefix, pin in routes}|{COMPACT_SOURCE:sum(n in compact_files for n in paths), TEAM_SOURCE:sum(n in team_files for n in paths), HOME_SOURCE:sum(n in home_files for n in paths)}}))
