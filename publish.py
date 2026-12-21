@@ -100,3 +100,5 @@ if __name__ == "__main__":
         stage_preview(pin, pathlib.Path("_site"), retained=pins[:i] or None)
     from compact_realm import stage_compact
     stage_compact(pathlib.Path("_site"))
+    from compact_team import stage_compact_team
+    stage_compact_team(pathlib.Path("_site"))
