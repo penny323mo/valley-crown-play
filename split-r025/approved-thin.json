@@ -1,0 +1,12 @@
+{
+  "actual_browser_receipt_sha256": "9f7d578dee7d0f87239f8269818b777aa0b4a3f8389538167f574f239014bdf1",
+  "actual_split_browser_receipt_sha256": "fcff14da1fc0a435e1eff2e8588ce0d3d197985c7437030304e4f57f7b34b550",
+  "asset_commit": "e4c2431d9fda02376ad11f9c7f79b9a6e3ccee89",
+  "launcher_bytes": 5937,
+  "launcher_sha256": "32ab36b38d80ea509cd3f348a716b1977c997a8a132f028e598ce69f6eae33c6",
+  "pack_bytes": 51418288,
+  "pack_sha256": "9bff556c66cc778ba7e4af43352a23aab1fedbf58abcfce0d827e30d98469b4c",
+  "raw_url": "https://raw.githubusercontent.com/penny323mo/valley-crown/e4c2431d9fda02376ad11f9c7f79b9a6e3ccee89/release-artifacts/r025-9bff556c/index.pck",
+  "scope": "verified additive immutable Pages launcher only",
+  "source": "fee1a00f9e9089c98b24726f15fcfec4d67e1d22"
+}

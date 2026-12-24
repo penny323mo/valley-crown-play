@@ -1,0 +1,61 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,user-scalable=no,initial-scale=1.0"><title>霧谷王旗</title>
+<style>html,body,canvas{margin:0;border:0;padding:0;width:100%;height:100%;background:#101b17;touch-action:none;overflow:hidden}canvas{display:block}#status{position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:#e8d6af;font:16px system-ui;background:#101b17}p{max-width:85vw}progress{width:70vw}</style></head>
+<body><canvas id="canvas" tabindex="0"></canvas><div id="status"><h1>霧谷王旗</h1><p id="notice">核對遊戲版本...</p><progress id="progress"></progress></div>
+<script>
+"use strict";
+const PIN={"args":["--main-pack","index.pck","--","--pocket-flag-save-lab"],"engine":{".audio.position.worklet.js":{"bytes":2973,"sha256":"be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8"},".audio.worklet.js":{"bytes":7298,"sha256":"5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"},".js":{"bytes":315759,"sha256":"e3f56ee40e6f84371053db06692cfac15e2c8659547b11c6b2dfa1996dabd981"},".wasm":{"bytes":37700666,"sha256":"26b61ce95247012ab3dca3ff51e96d1cdbff44ee91a8c20a83e150afca83f1b6"}},"engine_base":"/valley-crown-play/builds/vc-561fdd2865e3/index","origin":"https://penny323mo.github.io","pack":{"bytes":51418288,"commit":"e4c2431d9fda02376ad11f9c7f79b9a6e3ccee89","path":"release-artifacts/r025-9bff556c/index.pck","repo":"penny323mo/valley-crown","sha256":"9bff556c66cc778ba7e4af43352a23aab1fedbf58abcfce0d827e30d98469b4c","url":"https://raw.githubusercontent.com/penny323mo/valley-crown/e4c2431d9fda02376ad11f9c7f79b9a6e3ccee89/release-artifacts/r025-9bff556c/index.pck"},"persistentPaths":[],"schema":"vc-r025-9bff556c-split-pages-launcher-v1","status":"RAW_BYTES_VERIFIED_BROWSER_PENDING","threads":false};
+const need=(ok,msg)=>{if(!ok)throw Error(msg)};
+const label=(t)=>document.getElementById("notice").textContent=t;
+const hex=(buf)=>Array.from(new Uint8Array(buf),b=>b.toString(16).padStart(2,"0")).join("");
+const sri=(h)=>"sha256-"+btoa(String.fromCharCode(...h.match(/../g).map(x=>parseInt(x,16))));
+async function run(){
+ need(isSecureContext&&crypto.subtle,"瀏覽器不支援安全核對");
+ need(location.origin===PIN.origin,"不是指定的官方遊戲網址");
+ need(/^[0-9a-f]{40}$/.test(PIN.pack.commit||""),"新版本尚未有已驗證公開檔案");
+ const wanted="https://raw.githubusercontent.com/"+PIN.pack.repo+"/"+PIN.pack.commit+"/"+PIN.pack.path;
+ need(PIN.pack.url===wanted,"版本網址不符");
+ const base=new URL(PIN.engine_base,location.origin).href;
+ need(new URL(base).origin===location.origin,"引擎不在指定網站");
+ // Browser-enforced SRI on exact already-published SAME-ORIGIN script.
+ await new Promise((resolve,reject)=>{
+  const s=document.createElement("script");s.src=base+".js";s.integrity=sri(PIN.engine[".js"].sha256);s.crossOrigin="anonymous";s.onload=resolve;s.onerror=()=>reject(Error("官方引擎核對失敗"));document.head.append(s);
+ });
+ need(typeof Engine==="function","官方引擎未載入");
+ const missing=Engine.getMissingFeatures({threads:false});need(!missing.length,missing.join("\n"));
+ // Preflight both actual small same-origin worklet bytes. Worklet API has
+ // no SRI parameter; use the unchanged pinned same-origin path/cache.
+ for(const suffix of [".audio.worklet.js",".audio.position.worklet.js"]){
+  const f=await fetch(base+suffix,{credentials:"same-origin",cache:"force-cache",integrity:sri(PIN.engine[suffix].sha256)});
+  need(f.ok,"音訊引擎未能讀取");const b=await f.arrayBuffer();
+  need(b.byteLength===PIN.engine[suffix].bytes&&hex(await crypto.subtle.digest("SHA-256",b))===PIN.engine[suffix].sha256,"音訊引擎核對失敗");
+ }
+ label("下載及核對新戰場...");
+ const response=await fetch(wanted,{mode:"cors",credentials:"omit",redirect:"error",cache:"force-cache",referrerPolicy:"no-referrer"});
+ need(response.ok&&response.type==="cors","未能讀取公開版本檔案");
+ let pack=await response.arrayBuffer();
+ need(pack.byteLength===PIN.pack.bytes,"遊戲檔案大小不符");
+ need(hex(await crypto.subtle.digest("SHA-256",pack))===PIN.pack.sha256,"遊戲版本完整性核對失敗");
+ label("啟動已核對的遊戲...");
+ // Only this exact same-origin WASM request is wrapped with SRI; all
+ // other fetch requests passed through unchanged. No engine bytes edited.
+ const originalFetch=window.fetch.bind(window);
+ let wasmVerified=false;
+ window.fetch=async function(input,init){
+  const url=new URL(typeof input==="string"?input:input.url,location.href).href;
+  if(url!==base+".wasm")return originalFetch(input,init);
+  const res=await originalFetch(input,{...init,integrity:sri(PIN.engine[".wasm"].sha256),credentials:"same-origin"});
+  need(res.ok&&res.headers.get("content-type").split(";")[0]==="application/wasm","官方 WASM 讀取失敗");
+  wasmVerified=true;return res;
+ };
+ try{
+  const engine=new Engine({executable:"index",mainPack:"index.pck",args:PIN.args,canvas:document.getElementById("canvas"),canvasResizePolicy:2,focusCanvas:true,emscriptenPoolSize:8,godotPoolSize:4,ensureCrossOriginIsolationHeaders:true,experimentalVK:false,gdextensionLibs:[],persistentPaths:[],fileSizes:{[base+".wasm"]:PIN.engine[".wasm"].bytes},onProgress:(now,total)=>{const p=document.getElementById("progress");if(total>0){p.max=total;p.value=now}}});
+  await engine.init(base);need(wasmVerified,"官方 WASM 未經核對");
+  await engine.preloadFile(pack,"index.pck");pack=null;
+  // start(), not startGame(): only verified in-memory PCK at explicit
+  // local name, no extra remote URL as virtual filesystem filename.
+  await engine.start();
+  document.getElementById("status").remove();
+ }finally{window.fetch=originalFetch}
+}
+run().catch(err=>{console.error(err);label("未能啟動： "+err.message);document.getElementById("progress").remove()});
+</script></body></html>
