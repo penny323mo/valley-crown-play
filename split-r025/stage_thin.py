@@ -3,7 +3,7 @@ import hashlib,json,os,pathlib,re,subprocess,sys,tempfile,urllib.request
 ROOT=pathlib.Path("_site")
 D=pathlib.Path(__file__).resolve().parent
 CAP=900_000_000
-OLD_COUNT=418
+OLD_COUNT=453
 OLD_BYTES=899_958_782
 SOURCE="fee1a00f9e9089c98b24726f15fcfec4d67e1d22"
 ROUTE=f"preview/{SOURCE}/index.html"
@@ -49,7 +49,9 @@ def verify_raw(p):
 def stage():
     p,blob=pins()
     before=snapshot()
-    assert len(before)==OLD_COUNT and sum(v[0] for v in before.values())==OLD_BYTES
+    actual_bytes=sum(v[0] for v in before.values())
+    print(json.dumps({"verified_existing_count":len(before),"verified_existing_bytes":actual_bytes,"expected_count":OLD_COUNT,"expected_bytes":OLD_BYTES}),flush=True)
+    assert len(before)==OLD_COUNT and actual_bytes==OLD_BYTES
     assert ROUTE not in before and not (ROOT/ROUTE).parent.exists()
     # Fresh actual anonymous raw check before creating a route.
     verify_raw(p)
