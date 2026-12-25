@@ -1,0 +1,20 @@
+{
+  "actual_4p_receipt_sha256": "cdce01bfc89908a6e72ce039c65d12145f5cbb7ac8b9865acc6be81659c9f92f",
+  "actual_6p_receipt_sha256": "5c739b7e1eb15a4ab317af7a87c3fb3674e4e47c3034b43e03c26c3aaf40c961",
+  "asset_commit": "9bf9deff7566ff9dca95a2e78685de260e23d0d5",
+  "independent_raw_proof_sha256": "9e15554c0b977e00162dfae1a9fa81b0597179627e2a44df00f5fac44debdcf6",
+  "launcher_bytes": 795,
+  "launcher_sha256": "ef1b1773de04699349547a37c6065ef7514dc96c621e620edf6f7426dc610e86",
+  "loader_bytes": 10207,
+  "loader_sha256": "fead2d412ac9088e0d79a5c73ff78ce3a36619afd77ce919af184a35ce162cee",
+  "pack_bytes": 51478100,
+  "pack_sha256": "a66429cf01d25bbf3f12be7042549d907aa870a74a6e5564aa1f62ccda1532f4",
+  "public_browser_pending": true,
+  "raw_receipt_sha256": "7416ce999d07cbf7db75a695e59ca0e103a873c1153796e9dcbdb4371573cab1",
+  "raw_url": "https://raw.githubusercontent.com/penny323mo/valley-crown/9bf9deff7566ff9dca95a2e78685de260e23d0d5/release-artifacts/vc-a66429cf01d25bbf/index.pck",
+  "schema": "vc-r028-a664-qualification-preview-v1",
+  "scope": "separate additive immutable R028 qualification preview only; actual public clean browser smoke still required",
+  "shared_loader_actual_matrix_sha256": "861ef4fd65d0ea56e3b45d54ee0d680b6c15874c784c983b45859de8ea15e0df",
+  "source": "669ba7f4c0037a85b32c51639ec471c2a779a3c7",
+  "user_promotion_authorized": false
+}
