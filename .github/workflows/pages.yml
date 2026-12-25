@@ -24,6 +24,8 @@ jobs:
           if test -f preview-release.json; then python3 verify_preview.py; fi
       - name: Add one independently verified immutable corrected launcher
         run: python3 split-r025/stage_thin.py stage
+      - name: Append independently verified guarded map launcher
+        run: python3 split-r025-guarded/stage_guarded.py stage
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -37,4 +39,4 @@ jobs:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Verify the exact public runtime and stable readback
         if: ${{ hashFiles('preview-release.json') != '' }}
-        run: python3 split-r025/stage_thin.py verify-public
+        run: python3 split-r025-guarded/stage_guarded.py verify-public
