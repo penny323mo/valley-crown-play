@@ -1,0 +1,21 @@
+{
+  "asset_commit": "7c1abf8b6190b8f764e2be248b8e1c399cdc1b7d",
+  "combined_partial_receipt_sha256": "3e568738ae2098b397c29fe38af274199f9e99f458fa02560a27adc9e613b45e",
+  "http_partial_receipt_sha256": "4c64e3f3c77684ce7326ba4468d8b9360a80df33b01d637a8ace0a25fdd0f4a8",
+  "independent_raw_proof_sha256": "cc3216f96ab80c7050172f130dd9ec055443ba12bcd5bd3cc1aa50a11c591a76",
+  "launcher_bytes": 795,
+  "launcher_sha256": "c789055399a8c1942cf270a67710bffe7e58d463516bcbb8ed51e9437a370c2c",
+  "loader_bytes": 10207,
+  "loader_sha256": "fead2d412ac9088e0d79a5c73ff78ce3a36619afd77ce919af184a35ce162cee",
+  "pack_bytes": 51478004,
+  "pack_sha256": "177e1b8fcfce0c9b15d63af8f75c7ac4c9390c5c1a199bc3906c9578cfee354f",
+  "private_partial_receipt_sha256": "b553d7cbaffa6ec2e0422e892c678a58e891a020e8f547ed6f4181ad92a72cad",
+  "public_browser_pending": true,
+  "raw_receipt_sha256": "09d32ae289527767c5642bf6473c3e18c912873247e146e7d876d7e4f1ac65b2",
+  "raw_url": "https://raw.githubusercontent.com/penny323mo/valley-crown/7c1abf8b6190b8f764e2be248b8e1c399cdc1b7d/release-artifacts/vc-177e1b8fcfce0c9b/index.pck",
+  "schema": "vc-hud-177e-scoped-qualification-preview-v1",
+  "scope": "separate additive immutable HUD qualification preview only; clean actual public audio/network/save test still required",
+  "shared_loader_actual_matrix_sha256": "861ef4fd65d0ea56e3b45d54ee0d680b6c15874c784c983b45859de8ea15e0df",
+  "source": "7a06dd8d7de5ea746d321516bf67e421629e6fc5",
+  "user_promotion_authorized": false
+}
