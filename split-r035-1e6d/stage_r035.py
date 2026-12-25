@@ -1,10 +1,10 @@
 """R035 append only: one immutable bounded placement launcher.
 Both previous loaders and all old 461 payloads remain byte-exact.
 """
-import base64,hashlib,json,os,pathlib,re,subprocess,sys,tempfile,urllib.request
+import base64,hashlib,json,os,pathlib,re,subprocess,sys,tempfile,urllib.request,urllib.error,time
 ROOT=pathlib.Path("_site");D=pathlib.Path(__file__).resolve().parent
 CAP=900_000_000;OLD_COUNT=461;OLD_BYTES=899_996_021
-SOURCE="8e703d893dd586ab983847a225a5bbd267632177";TREE="c55ee7962f62ffad81e111a26d409431518a96dc";COMMIT="dccd5a88c13e3ee39c7cc6734c439df3413a1132"
+SOURCE="8e703d893dd586ab983847a225a5bbd267632177";TREE="c55ee7962f62ffad81e111a26d409431518a96dc";COMMIT="85ecb335c752118ef7824231d36b30eebe8a3076"
 PACK="1e6d3a0612cbbcde19ec5e2489a1f13191faa438f2cd4b32b3c53ae60f0b9167";PACK_BYTES=51_556_760
 ORIGIN="https://penny323mo.github.io";ROUTE=f"preview/{SOURCE}/index.html"
 RAW=f"https://raw.githubusercontent.com/penny323mo/valley-crown/{COMMIT}/release-artifacts/vc-{PACK[:16]}/index.pck"
@@ -22,10 +22,18 @@ def snapshot():
 def fetch(url,limit,origin=None):
     headers={"User-Agent":"Valley Crown immutable release verification","Cache-Control":"no-cache"}
     if origin:headers["Origin"]=origin
-    with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=120) as r:
-        assert r.status==200 and r.geturl()==url
-        b=r.read(limit+1);assert len(b)<=limit
-        return b,r.headers
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=120) as r:
+                assert r.status==200 and r.geturl()==url
+                b=r.read(limit+1);assert len(b)<=limit
+                return b,r.headers
+        except urllib.error.HTTPError as exc:
+            # Same immutable URL, same exact byte/SHA/CORS gates. Retry
+            # only bounded transient statuses. 404/integrity fail closed.
+            if exc.code not in (429,502,503,504) or attempt==2:raise
+            print(json.dumps({"retry_transient_http":exc.code,"attempt":attempt+1}),flush=True)
+            time.sleep(4*(attempt+1))
 def verify_raw():
     b,h=fetch(RAW,PACK_BYTES,ORIGIN)
     assert len(b)==PACK_BYTES and sha(b)==PACK and h.get("Access-Control-Allow-Origin")=="*"
@@ -34,17 +42,18 @@ def pins():
     p=json.loads((D/"approved-r035.json").read_text())
     assert p["schema"]=="vc-r035-placement-bounded-qualification-preview-v1" and p["source"]==SOURCE and p["source_tree"]==TREE
     assert p["asset_commit"]==COMMIT and p["raw_url"]==RAW and p["pack_sha256"]==PACK and p["pack_bytes"]==PACK_BYTES
+    assert len(PACK[:16])==16 and RAW.endswith("/vc-"+PACK[:16]+"/index.pck")
     assert p["loader_sha256"]==LOADER_HASH and p["loader_bytes"]==LOADER_BYTES
     assert p["prior_loader_sha256"]==OLD_LOADER_HASH and p["prior_loader_bytes"]==OLD_LOADER_BYTES
     assert p["actual_2p_receipt_sha256"]=="b322517fbf731cd4df84b49c2645ea1906f3da250d1a9b02d4a83f93340d783e"
     assert p["actual_native_receipt_sha256"]=="1c91b659747d4ba29fd40b31f89ddbe3206c84b2c32fa6fc1bb989cbc9a23b87"
-    assert p["raw_receipt_sha256"]=="96beecab452ee3ae476f13cf9615172152d52da457a584b1a378b5130dd57d13" and p["independent_raw_proof_sha256"]=="f99e4cb8220dcd5d424ce18abcf5fed0c238650508c018b790537286fb321522"
+    assert p["raw_receipt_sha256"]=="a045a6328de5bb9ee4852b5aa3a1ea437ef851d2b9041a6e7d7d440f4e7284a8" and p["independent_raw_proof_sha256"]=="0a4919d6ec1467d302bd6e36154c9682544b3b3b72fb8b28fbe9dc3fe9fc99c7"
     assert p["shared_loader_v2_actual_matrix_sha256"]=="ce5ad705f7ba5bff4f0d654f5ddffbdc7c33a20bac57c992320cabb3002bf271"
     assert p["shared_loader_v2_contract_sha256"]=="afe6a43fdb0b01032eead1942186b9f89bdfd6283f8a8452f365e26baaeb9ff5"
     assert p["public_browser_pending"] is True and p["user_promotion_authorized"] is False and p["local_browser_only"] is True
     assert p["actual_native_309"] is True and p["actual_local_placement_save_cold"] is True and p["local_transport_abort_warnings"]==["new-bounded-haul:index.pck","actual-cold:index.wasm"] and p["private_browser_proof_sha256"]=="e3b963f3ffad2fed4c50627a0666853b2816335924eb015b8ee431a7df9f4c13"
     blob=(D/"launcher.html").read_bytes();loader=(ROOT/LOADER_ROUTE).read_bytes()
-    assert len(blob)==p["launcher_bytes"]==795 and sha(blob)==p["launcher_sha256"]=="0a6ed9ed2ec20f55ef28560f1d0bb127170692cb3f22313a7c50f45f27dbd09c"
+    assert len(blob)==p["launcher_bytes"]==795 and sha(blob)==p["launcher_sha256"]=="695907aa3481c81b0e601cca38898b4cb80fbf646bede3acf415a04002f17709"
     assert len(loader)==LOADER_BYTES and sha(loader)==LOADER_HASH
     cfg=re.findall(rb'<script id="release-pin" type="application/json">(\{[^<>]*\})</script>',blob);assert len(cfg)==1
     want={"bytes":PACK_BYTES,"commit":COMMIT,"format":"vc-v1","mode":"bounded","sha256":PACK}
